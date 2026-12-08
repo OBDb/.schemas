@@ -184,6 +184,7 @@
         "rearRightTireTemperature",
         "shortTermFuelTrim",
         "speed",
+        "starterBatteryStateOfCharge",
         "starterBatteryVoltage",
         "stateOfCharge",
         "stateOfHealth",
@@ -359,6 +360,10 @@
         {
           "const": "speed",
           "description": "The speed of the car."
+        },
+        {
+          "const": "starterBatteryStateOfCharge",
+          "description": "Charge of the 12 V or start/stop battery as a percentage of its capacity. Not the traction battery: use stateOfCharge for that."
         },
         {
           "const": "starterBatteryVoltage",
