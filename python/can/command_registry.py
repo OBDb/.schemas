@@ -3,7 +3,9 @@ from typing import Dict, List, Optional, Any
 from enum import Enum
 import os
 import json
+import random
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -36,16 +38,39 @@ def _load_standard_commands(json_data: str) -> List['Command']:
         + SignalSet.from_json(_make_signalset_generic(json_data, header_override='686A')).commands
     ))
 
-def get_cached_signalset(url: str, cache_name: str, signal_type: str = "generic") -> List['Command']:
+def _load_signalset(json_data: str, signal_type: str) -> List['Command']:
+    if signal_type == "standard":
+        return _load_standard_commands(json_data)
+    return list(SignalSet.from_json(json_data).commands)
+
+def _download(url: str, delays: tuple = (1, 4, 10)) -> str:
+    """Download a signalset, trying again after each of the delays in seconds."""
+    for delay in (*delays, None):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                return response.read().decode('utf-8')
+        except Exception as e:
+            missing = isinstance(e, urllib.error.HTTPError) and e.code == 404
+            if missing or delay is None:
+                raise
+            print(f"Warning: Could not download {url}: {e}. Trying again in {delay} seconds.")
+            # Tests run in several processes, which would all ask again at once.
+            time.sleep(delay + random.random())
+
+def get_cached_signalset(url: str, cache_name: str, signal_type: str = "generic", optional: bool = False) -> List['Command']:
     """Generic function to fetch and cache signal definitions.
 
     Args:
         url: The URL to fetch the signalset from
         cache_name: The name for the cache file (without .json extension)
         signal_type: The type of signals ("standard" for standard commands, "generic" for others)
+        optional: Whether the signalset may not exist, which returns no commands
 
     Returns:
         List of Command objects from the signalset
+
+    Raises:
+        RuntimeError: The signalset couldn't be downloaded and no copy is cached
     """
     os.makedirs(CACHE_DIR, exist_ok=True)
     cache_file = CACHE_DIR / f"{cache_name}.json"
@@ -53,38 +78,28 @@ def get_cached_signalset(url: str, cache_name: str, signal_type: str = "generic"
     try:
         # If cache exists and is less than 24 hours old, use it
         if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < 86400:
-            with open(cache_file) as f:
-                json_data = f.read()
-                if signal_type == "standard":
-                    return _load_standard_commands(json_data)
-                else:
-                    return list(SignalSet.from_json(json_data).commands)
+            return _load_signalset(cache_file.read_text(), signal_type)
     except Exception as e:
         print(f"Warning: Error reading {cache_name} cache: {e}")
 
     try:
-        # Fetch fresh data
-        with urllib.request.urlopen(url) as response:
-            json_data = response.read().decode('utf-8')
-            # Cache the raw data
-            with open(cache_file, 'w') as f:
-                f.write(json_data)
-
-            if signal_type == "standard":
-                return _load_standard_commands(json_data)
-            else:
-                return list(SignalSet.from_json(json_data).commands)
+        # With an old copy to use there's nothing to wait for
+        json_data = _download(url, delays=()) if cache_file.exists() else _download(url)
     except Exception as e:
-        print(f"Warning: Could not fetch {cache_name} signals: {e}")
         # If we have a cache file, use it even if it's old
         if cache_file.exists():
-            with open(cache_file) as f:
-                json_data = f.read()
-                if signal_type == "standard":
-                    return _load_standard_commands(json_data)
-                else:
-                    return list(SignalSet.from_json(json_data).commands)
-        return []
+            print(f"Warning: Could not download {cache_name}, using an old copy: {e}")
+            return _load_signalset(cache_file.read_text(), signal_type)
+        if optional and isinstance(e, urllib.error.HTTPError) and e.code == 404:
+            return []
+        raise RuntimeError(f"Could not download {cache_name} from {url}: {e}") from e
+
+    # Another process may read the cache at any time, so it only ever sees a
+    # whole file.
+    partial = cache_file.with_name(f"{cache_file.name}.{os.getpid()}")
+    partial.write_text(json_data)
+    os.replace(partial, cache_file)
+    return _load_signalset(json_data, signal_type)
 
 def get_cached_saej1979_signals() -> List['Command']:
     """Fetch and cache the SAEJ1979 signal definitions."""
@@ -370,7 +385,7 @@ def get_model_year_command_registry(model_year: int) -> 'CommandRegistry':
             if make and isinstance(make, str):
                 # Try to fetch the make's signalset as a fallback
                 make_url = f"https://raw.githubusercontent.com/OBDb/{make}/refs/heads/main/signalsets/v3/default.json"
-                make_commands = get_cached_signalset(make_url, f"{make.lower()}_signals")
+                make_commands = get_cached_signalset(make_url, f"{make.lower()}_signals", optional=True)
                 if make_commands:
                     signalset = SignalSet(commands=tuple(make_commands))
                     print(f"Using {make} signals for model year {model_year}")
