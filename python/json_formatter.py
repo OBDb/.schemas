@@ -2,6 +2,7 @@ from typing import Dict, List, Any, Optional, Tuple, Union
 import copy
 import json
 import sys
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from pathlib import Path
 
 # Add the parent directory to the path so we can import modules
@@ -478,11 +479,11 @@ def _format_enumeration(fmt: dict) -> list[str]:
     return keys
 
 def _with_short_limits(data: Dict[str, Any]) -> Dict[str, Any]:
-    """A copy whose "max" and "min" are text, cut to four decimals.
+    """A copy whose "max" and "min" are text with at most four decimals.
 
-    A limit smaller than 1 keeps all of them, since they matter there. So does
-    one beside a null bound: a reading is held to its limits before it is
-    compared with the null bound, and a shorter limit could then miss it.
+    They are rounded outward, "max" up and "min" down, so that a shorter limit
+    never cuts off a reading. A limit smaller than 1 keeps all its decimals,
+    since they matter there. So does one beside a null bound.
     """
     data = copy.deepcopy(data)
     for command in data['commands']:
@@ -490,10 +491,11 @@ def _with_short_limits(data: Dict[str, Any]) -> Dict[str, Any]:
             fmt = signal.get('fmt', {})
             if 'nullmin' in fmt or 'nullmax' in fmt:
                 continue
-            for key in ('max', 'min'):
+            for key, rounding in (('max', ROUND_CEILING), ('min', ROUND_FLOOR)):
                 if abs(fmt.get(key, 0)) >= 1:
-                    whole, _, decimals = format_number(fmt[key]).partition('.')
-                    fmt[key] = f"{whole}.{decimals[:4]}".rstrip('0').rstrip('.') if decimals else whole
+                    limit = Decimal(str(fmt[key])).quantize(Decimal('0.0001'), rounding)
+                    whole, _, decimals = f"{limit:f}".partition('.')
+                    fmt[key] = f"{whole}.{decimals}".rstrip('0').rstrip('.')
     return data
 
 def _format_scaling(fmt: dict) -> list[str]:
@@ -797,7 +799,7 @@ def format_file(
     formatted = format_json_data(data)
 
     # A car's tests compare its file with this. A file from before limits were
-    # cut to four decimals still passes, until it is formatted again.
+    # shortened still passes, until it is formatted again.
     is_check = not output_path and not return_overlaps
     if is_check and text == format_json_data(data, long_limits=True):
         formatted = text
