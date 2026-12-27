@@ -10,7 +10,8 @@ from .json_formatter import (
     format_json_data,
     format_number,
     format_parameter_json,
-    format_synthetics
+    format_synthetics,
+    format_signal_format,
 )
 
 REPO_ROOT = os.path.abspath(os.path.dirname(__file__))
@@ -428,3 +429,18 @@ def test_format_unit_synthetic():
     assert ('"op": "unit", "value": "A3_RANGE_V2", "key": "A3_RANGE_UNIT", '
             '"units": { "KM": "kilometers", "MI": "miles" }') in formatted
     assert json.loads("{" + formatted + "}")["synthetics"] == synthetics
+
+
+@pytest.mark.parametrize("limits, written", [
+    ({"max": 25599.9984741211}, '"max": 25599.9984,'),
+    ({"max": 100, "min": -40.123456}, '"min": -40.1234,'),
+    ({"max": 1020}, '"max": 1020,'),
+    ({"max": 100.00001}, '"max": 100,'),
+    # A small limit needs its decimals.
+    ({"max": 0.0078125}, '"max": 0.0078125,'),
+    # Shortened, it would no longer reach the null bound.
+    ({"max": 25599.9984741211, "nullmax": 25599.9984741211}, '"max": 25599.9984741211,'),
+    ({"max": 25599.9984741211, "nullmin": 0}, '"max": 25599.9984741211,'),
+])
+def test_limits_have_four_decimals(limits, written):
+    assert written in format_signal_format({"len": 16, "unit": "scalar", **limits})

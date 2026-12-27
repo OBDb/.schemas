@@ -476,6 +476,19 @@ def _format_enumeration(fmt: dict) -> list[str]:
 
     return keys
 
+def _format_limit(fmt: dict, key: str) -> str:
+    """Format "max" or "min", cut to four decimals.
+
+    A limit smaller than 1 keeps all of them, since they matter there. So does
+    one beside a null bound: a reading is held to its limits before it is
+    compared with the null bound, and a shorter limit could then miss it.
+    """
+    text = format_number(fmt[key])
+    if abs(fmt[key]) < 1 or 'nullmin' in fmt or 'nullmax' in fmt:
+        return text
+    whole, _, decimals = text.partition('.')
+    return f"{whole}.{decimals[:4]}".rstrip('0').rstrip('.') if decimals else text
+
 def _format_scaling(fmt: dict) -> list[str]:
     """Format scaling signal format."""
     keys = []
@@ -494,11 +507,11 @@ def _format_scaling(fmt: dict) -> list[str]:
         keys.append('"blsb": true,')
 
     # Add max value
-    keys.append(f'"max": {format_number(fmt["max"])},')
+    keys.append(f'"max": {_format_limit(fmt, "max")},')
 
     # Add optional fields, using empty string for missing/default values
     if fmt.get('min', 0) != 0:
-        keys.append(f'"min": {format_number(fmt["min"])},')
+        keys.append(f'"min": {_format_limit(fmt, "min")},')
     else:
         keys.append("")
 
