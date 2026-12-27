@@ -177,6 +177,7 @@
         "massAirFlow",
         "o2Lambda",
         "odometer",
+        "particulateFilterRegenerating",
         "pluggedIn",
         "rearLeftTirePressure",
         "rearLeftTireTemperature",
@@ -332,6 +333,10 @@
         {
           "const": "odometer",
           "description": "Total distance traveled by the car."
+        },
+        {
+          "const": "particulateFilterRegenerating",
+          "description": "Whether the diesel or gasoline particulate filter is burning off its soot. A yes/no signal."
         },
         {
           "const": "pluggedIn",
