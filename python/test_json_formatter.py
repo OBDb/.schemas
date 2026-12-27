@@ -10,8 +10,7 @@ from .json_formatter import (
     format_json_data,
     format_number,
     format_parameter_json,
-    format_synthetics,
-    format_signal_format,
+    format_synthetics
 )
 
 REPO_ROOT = os.path.abspath(os.path.dirname(__file__))
@@ -443,4 +442,26 @@ def test_format_unit_synthetic():
     ({"max": 25599.9984741211, "nullmin": 0}, '"max": 25599.9984741211,'),
 ])
 def test_limits_have_four_decimals(limits, written):
-    assert written in format_signal_format({"len": 16, "unit": "scalar", **limits})
+    assert written in format_json_data(signalset_with(limits))
+
+
+def signalset_with(limits):
+    return {"commands": [{"hdr": "7E0", "cmd": {"22": "1234"}, "freq": 1, "signals": [
+        {"id": "EX", "path": "Engine", "name": "Example", "fmt": {"len": 32, "unit": "scalar", **limits}},
+    ]}]}
+
+
+def test_the_check_accepts_a_file_from_before_limits_were_cut(tmp_path):
+    file = tmp_path / "default.json"
+    data = signalset_with({"max": 42949.6729512})
+    before, after = format_json_data(data, long_limits=True), format_json_data(data)
+    assert before != after
+    for text in (before, after):
+        file.write_text(text)
+        assert format_file(str(file)) == text
+    # Writing the file cuts the limit.
+    file.write_text(before)
+    assert format_file(str(file), str(file)) == after
+    # Anything else out of place still fails the check.
+    file.write_text(before.replace('"freq": 1', '"freq":  1'))
+    assert format_file(str(file)) == after

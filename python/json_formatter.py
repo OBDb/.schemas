@@ -1,4 +1,5 @@
 from typing import Dict, List, Any, Optional, Tuple, Union
+import copy
 import json
 import sys
 from pathlib import Path
@@ -476,18 +477,24 @@ def _format_enumeration(fmt: dict) -> list[str]:
 
     return keys
 
-def _format_limit(fmt: dict, key: str) -> str:
-    """Format "max" or "min", cut to four decimals.
+def _with_short_limits(data: Dict[str, Any]) -> Dict[str, Any]:
+    """A copy whose "max" and "min" are text, cut to four decimals.
 
     A limit smaller than 1 keeps all of them, since they matter there. So does
     one beside a null bound: a reading is held to its limits before it is
     compared with the null bound, and a shorter limit could then miss it.
     """
-    text = format_number(fmt[key])
-    if abs(fmt[key]) < 1 or 'nullmin' in fmt or 'nullmax' in fmt:
-        return text
-    whole, _, decimals = text.partition('.')
-    return f"{whole}.{decimals[:4]}".rstrip('0').rstrip('.') if decimals else text
+    data = copy.deepcopy(data)
+    for command in data['commands']:
+        for signal in command.get('signals', []):
+            fmt = signal.get('fmt', {})
+            if 'nullmin' in fmt or 'nullmax' in fmt:
+                continue
+            for key in ('max', 'min'):
+                if abs(fmt.get(key, 0)) >= 1:
+                    whole, _, decimals = format_number(fmt[key]).partition('.')
+                    fmt[key] = f"{whole}.{decimals[:4]}".rstrip('0').rstrip('.') if decimals else whole
+    return data
 
 def _format_scaling(fmt: dict) -> list[str]:
     """Format scaling signal format."""
@@ -507,11 +514,11 @@ def _format_scaling(fmt: dict) -> list[str]:
         keys.append('"blsb": true,')
 
     # Add max value
-    keys.append(f'"max": {_format_limit(fmt, "max")},')
+    keys.append(f'"max": {format_number(fmt["max"])},')
 
     # Add optional fields, using empty string for missing/default values
     if fmt.get('min', 0) != 0:
-        keys.append(f'"min": {_format_limit(fmt, "min")},')
+        keys.append(f'"min": {format_number(fmt["min"])},')
     else:
         keys.append("")
 
@@ -566,8 +573,11 @@ def _format_scaling(fmt: dict) -> list[str]:
 
     return keys
 
-def format_number(n: float) -> str:
+def format_number(n: Union[float, str]) -> str:
     """Format a number without trailing zeros after decimal point."""
+    if isinstance(n, str):
+        # A limit that has its final text already
+        return n
     # Convert to string with high precision
     s = f"{n:.10f}"
     # Remove trailing zeros and decimal point if whole number
@@ -629,8 +639,11 @@ def format_signal_groups(groups: List[Dict[str, Any]]) -> str:
     # Return the formatted string with proper comma and newlines
     return f'"signalGroups": [\n{aligned_groups}\n]'
 
-def format_number(n: float) -> str:
+def format_number(n: Union[float, str]) -> str:
     """Format a number without trailing zeros after decimal point."""
+    if isinstance(n, str):
+        # A limit that has its final text already
+        return n
     # Convert to string with high precision
     s = f"{n:.10f}"
     # Remove trailing zeros and decimal point if whole number
@@ -718,7 +731,10 @@ def format_ecu(entries: List[Dict[str, Any]]) -> str:
     lines = tabularize(rows).split('\n')
     return '[\n' + '\n'.join('    ' + line for line in lines) + '\n  ]'
 
-def format_json_data(data) -> str:
+def format_json_data(data, long_limits: bool = False) -> str:
+    if not long_limits:
+        data = _with_short_limits(data)
+
     # Start building the formatted output
     output = []
 
@@ -775,9 +791,16 @@ def format_file(
     """
     # Read and parse input JSON
     with open(input_path, 'r') as f:
-        data = json.load(f)
+        text = f.read()
+    data = json.loads(text)
 
     formatted = format_json_data(data)
+
+    # A car's tests compare its file with this. A file from before limits were
+    # cut to four decimals still passes, until it is formatted again.
+    is_check = not output_path and not return_overlaps
+    if is_check and text == format_json_data(data, long_limits=True):
+        formatted = text
 
     # Write to output file if specified
     if output_path:
