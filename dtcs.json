@@ -1,36 +1,27 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
-    "ecuTypeEnum": {
-      "description": "Kinds of electronic control unit. Pelican maps each to a localized name, so add a value here only alongside its string there.",
-      "enum": [
-        "abs",
-        "airbag",
-        "allWheelDrive",
-        "battery",
-        "bodyControl",
-        "charger",
-        "cluster",
-        "dcdcConverter",
-        "door",
-        "driverAssistance",
-        "engine",
-        "gateway",
-        "hvac",
-        "hybridControl",
-        "infotainment",
-        "keyless",
-        "lighting",
-        "motor",
-        "parkingAssist",
-        "seat",
-        "steering",
-        "suspension",
-        "telematics",
-        "tpms",
-        "transmission",
-        "vehicleControl"
-      ]
+    "filterObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "integer",
+          "description": "Starting year in a range, inclusive"
+        },
+        "to": {
+          "type": "integer",
+          "description": "Ending year in a range, inclusive"
+        },
+        "years": {
+          "type": "array",
+          "description": "Specific years to include",
+          "items": {
+            "type": "integer"
+          },
+          "uniqueItems": true
+        }
+      }
     },
     "pathPattern": {
       "description": "Same pattern as a signal's path",
@@ -46,7 +37,7 @@
           "description": "The code as text, such as P0420",
           "pattern": "^[PCBU][0-3][0-9A-F]{3}$"
         },
-        "title": {
+        "name": {
           "type": "string",
           "minLength": 1,
           "pattern": "^\\S(.*\\S)?$",
@@ -68,80 +59,13 @@
             "confirmed"
           ]
         },
-        "confirmedBy": {
-          "description": "The kind of reference behind a confirmed meaning. Never name the source itself.",
-          "enum": [
-            "primary",
-            "secondary",
-            "repair"
-          ]
-        },
-        "appliesTo": {
-          "type": "object",
-          "description": "Limits on the cars this meaning is for. Every limit goes in here: an app skips an entry with a limit it doesn't know.",
-          "additionalProperties": false,
-          "properties": {
-            "years": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "from": {
-                  "type": "integer",
-                  "description": "Starting year in a range, inclusive"
-                },
-                "to": {
-                  "type": "integer",
-                  "description": "Ending year in a range, inclusive"
-                },
-                "years": {
-                  "type": "array",
-                  "description": "Specific years to include",
-                  "items": {
-                    "type": "integer"
-                  },
-                  "uniqueItems": true
-                }
-              },
-              "description": "Model years, in the same shape as a signalset's filter",
-              "minProperties": 1
-            },
-            "models": {
-              "type": "array",
-              "description": "Model names, spelled as in the OBDb's repository names",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "^\\S(.*\\S)?$"
-              },
-              "minItems": 1,
-              "uniqueItems": true
-            },
-            "modules": {
-              "type": "array",
-              "description": "Kinds of module that report the code with this meaning",
-              "items": {
-                "$ref": "#/definitions/ecuTypeEnum"
-              },
-              "minItems": 1,
-              "uniqueItems": true
-            },
-            "failures": {
-              "type": "array",
-              "description": "Failure type bytes that give the code this meaning",
-              "items": {
-                "type": "string",
-                "pattern": "^[0-9A-F]{2}$"
-              },
-              "minItems": 1,
-              "uniqueItems": true
-            }
-          },
-          "minProperties": 1
+        "filter": {
+          "$ref": "#/definitions/filterObject"
         }
       },
       "required": [
         "code",
-        "title",
+        "name",
         "status"
       ]
     },
@@ -153,7 +77,7 @@
           "type": "string",
           "pattern": "^[a-z][a-zA-Z0-9]*$"
         },
-        "title": {
+        "name": {
           "type": "string",
           "minLength": 1,
           "pattern": "^\\S(.*\\S)?$",
@@ -163,26 +87,17 @@
           "$ref": "#/definitions/pathPattern",
           "description": "Path for organizing the group's codes in a hierarchy"
         },
-        "explanation": {
-          "type": "object",
-          "description": "The longer explanation shown for every code in the group",
-          "additionalProperties": false,
-          "properties": {
-            "text": {
-              "type": "string",
-              "minLength": 1,
-              "pattern": "^\\S(.*\\S)?$"
-            }
-          },
-          "required": [
-            "text"
-          ]
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(.*\\S)?$",
+          "description": "The longer explanation shown for every code in the group"
         }
       },
       "required": [
         "id",
-        "title",
-        "explanation"
+        "name",
+        "description"
       ]
     }
   },
