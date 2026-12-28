@@ -1,6 +1,8 @@
 from typing import Dict, List, Any, Optional, Tuple, Union
+import copy
 import json
 import sys
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from pathlib import Path
 
 # Add the parent directory to the path so we can import modules
@@ -476,6 +478,26 @@ def _format_enumeration(fmt: dict) -> list[str]:
 
     return keys
 
+def _with_short_limits(data: Dict[str, Any]) -> Dict[str, Any]:
+    """A copy whose "max" and "min" are text with at most four decimals.
+
+    They are rounded outward, "max" up and "min" down, so that a shorter limit
+    never cuts off a reading. A limit smaller than 1 keeps all its decimals,
+    since they matter there. So does one beside a null bound.
+    """
+    data = copy.deepcopy(data)
+    for command in data['commands']:
+        for signal in command.get('signals', []):
+            fmt = signal.get('fmt', {})
+            if 'nullmin' in fmt or 'nullmax' in fmt:
+                continue
+            for key, rounding in (('max', ROUND_CEILING), ('min', ROUND_FLOOR)):
+                if abs(fmt.get(key, 0)) >= 1:
+                    limit = Decimal(str(fmt[key])).quantize(Decimal('0.0001'), rounding)
+                    whole, _, decimals = f"{limit:f}".partition('.')
+                    fmt[key] = f"{whole}.{decimals}".rstrip('0').rstrip('.')
+    return data
+
 def _format_scaling(fmt: dict) -> list[str]:
     """Format scaling signal format."""
     keys = []
@@ -553,8 +575,11 @@ def _format_scaling(fmt: dict) -> list[str]:
 
     return keys
 
-def format_number(n: float) -> str:
+def format_number(n: Union[float, str]) -> str:
     """Format a number without trailing zeros after decimal point."""
+    if isinstance(n, str):
+        # A limit that has its final text already
+        return n
     # Convert to string with high precision
     s = f"{n:.10f}"
     # Remove trailing zeros and decimal point if whole number
@@ -616,8 +641,11 @@ def format_signal_groups(groups: List[Dict[str, Any]]) -> str:
     # Return the formatted string with proper comma and newlines
     return f'"signalGroups": [\n{aligned_groups}\n]'
 
-def format_number(n: float) -> str:
+def format_number(n: Union[float, str]) -> str:
     """Format a number without trailing zeros after decimal point."""
+    if isinstance(n, str):
+        # A limit that has its final text already
+        return n
     # Convert to string with high precision
     s = f"{n:.10f}"
     # Remove trailing zeros and decimal point if whole number
@@ -705,7 +733,10 @@ def format_ecu(entries: List[Dict[str, Any]]) -> str:
     lines = tabularize(rows).split('\n')
     return '[\n' + '\n'.join('    ' + line for line in lines) + '\n  ]'
 
-def format_json_data(data) -> str:
+def format_json_data(data, long_limits: bool = False) -> str:
+    if not long_limits:
+        data = _with_short_limits(data)
+
     # Start building the formatted output
     output = []
 
@@ -762,9 +793,16 @@ def format_file(
     """
     # Read and parse input JSON
     with open(input_path, 'r') as f:
-        data = json.load(f)
+        text = f.read()
+    data = json.loads(text)
 
     formatted = format_json_data(data)
+
+    # A car's tests compare its file with this. A file from before limits were
+    # shortened still passes, until it is formatted again.
+    is_check = not output_path and not return_overlaps
+    if is_check and text == format_json_data(data, long_limits=True):
+        formatted = text
 
     # Write to output file if specified
     if output_path:

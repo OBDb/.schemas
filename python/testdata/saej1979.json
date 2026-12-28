@@ -527,10 +527,10 @@
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"01": "66"}, "freq": 0.25,
   "signals": [
-    {"id": "MAFB_SUP", "path": "Engine.Generic.Internal", "fmt": {"bix": 6,  "len": 1,  "max": 1,                     "unit": "noyes"          }, "name": "MAF Sensor B supported", "hidden": true},
-    {"id": "MAFA_SUP", "path": "Engine.Generic.Internal", "fmt": {"bix": 7,  "len": 1,  "max": 1,                     "unit": "noyes"          }, "name": "MAF Sensor A supported", "hidden": true},
-    {"id": "MAFA",     "path": "Engine.Generic",          "fmt": {"bix": 8,  "len": 16, "max": 2047.96875, "div": 32, "unit": "gramsPerSecond" }, "name": "Mass Air Flow Sensor A"},
-    {"id": "MAFB",     "path": "Engine.Generic",          "fmt": {"bix": 24, "len": 16, "max": 2047.96875, "div": 32, "unit": "gramsPerSecond" }, "name": "Mass Air Flow Sensor B"}
+    {"id": "MAFB_SUP", "path": "Engine.Generic.Internal", "fmt": {"bix": 6,  "len": 1,  "max": 1,                    "unit": "noyes"          }, "name": "MAF Sensor B supported", "hidden": true},
+    {"id": "MAFA_SUP", "path": "Engine.Generic.Internal", "fmt": {"bix": 7,  "len": 1,  "max": 1,                    "unit": "noyes"          }, "name": "MAF Sensor A supported", "hidden": true},
+    {"id": "MAFA",     "path": "Engine.Generic",          "fmt": {"bix": 8,  "len": 16, "max": 2047.9688, "div": 32, "unit": "gramsPerSecond" }, "name": "Mass Air Flow Sensor A"},
+    {"id": "MAFB",     "path": "Engine.Generic",          "fmt": {"bix": 24, "len": 16, "max": 2047.9688, "div": 32, "unit": "gramsPerSecond" }, "name": "Mass Air Flow Sensor B"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"01": "67"}, "freq": 0.5,
   "signals": [

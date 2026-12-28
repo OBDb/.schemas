@@ -428,3 +428,45 @@ def test_format_unit_synthetic():
     assert ('"op": "unit", "value": "A3_RANGE_V2", "key": "A3_RANGE_UNIT", '
             '"units": { "KM": "kilometers", "MI": "miles" }') in formatted
     assert json.loads("{" + formatted + "}")["synthetics"] == synthetics
+
+
+@pytest.mark.parametrize("limits, written", [
+    # Rounded outward, so that no reading is cut off.
+    ({"max": 25599.9984741211}, '"max": 25599.9985,'),
+    ({"max": 100, "min": -40.123456}, '"min": -40.1235,'),
+    ({"max": -1.23456, "min": -2}, '"max": -1.2345,'),
+    ({"max": 1020}, '"max": 1020,'),
+    ({"max": 1e9}, '"max": 1000000000,'),
+    # A limit with few decimals stays, whatever its float looks like.
+    ({"max": 1546188.2261}, '"max": 1546188.2261,'),
+    ({"max": 42948172.95}, '"max": 42948172.95,'),
+    # A small limit needs its decimals.
+    ({"max": 0.0078125}, '"max": 0.0078125,'),
+    # Beside a null bound, the limit stays as it is.
+    ({"max": 25599.9984741211, "nullmax": 25599.9984741211}, '"max": 25599.9984741211,'),
+    ({"max": 25599.9984741211, "nullmin": 0}, '"max": 25599.9984741211,'),
+])
+def test_limits_have_four_decimals(limits, written):
+    assert written in format_json_data(signalset_with(limits))
+
+
+def signalset_with(limits):
+    return {"commands": [{"hdr": "7E0", "cmd": {"22": "1234"}, "freq": 1, "signals": [
+        {"id": "EX", "path": "Engine", "name": "Example", "fmt": {"len": 32, "unit": "scalar", **limits}},
+    ]}]}
+
+
+def test_the_check_accepts_a_file_from_before_limits_were_shortened(tmp_path):
+    file = tmp_path / "default.json"
+    data = signalset_with({"max": 42949.6729512})
+    before, after = format_json_data(data, long_limits=True), format_json_data(data)
+    assert before != after
+    for text in (before, after):
+        file.write_text(text)
+        assert format_file(str(file)) == text
+    # Writing the file shortens the limit.
+    file.write_text(before)
+    assert format_file(str(file), str(file)) == after
+    # Anything else out of place still fails the check.
+    file.write_text(before.replace('"freq": 1', '"freq":  1'))
+    assert format_file(str(file)) == after
