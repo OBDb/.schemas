@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from python.dtcs import build, find_problems, format_document, source_files
+from python.dtcs import build, find_problems, format_document, schema_problems, source_files
 
 
 def main() -> int:
@@ -24,7 +24,10 @@ def main() -> int:
             path.write_text(format_document(json.loads(path.read_text(encoding='utf-8'))), encoding='utf-8')
         return 0
 
-    problems = find_problems(args.folder)
+    # The other checks read fields the schema requires, so they wait for it to pass.
+    problems = [problem for path in source_files(args.folder) for problem in schema_problems(path)]
+    if not problems:
+        problems = find_problems(args.folder)
     if args.action == 'check':
         for path in source_files(args.folder):
             content = path.read_text(encoding='utf-8')

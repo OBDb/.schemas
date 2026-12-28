@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from jsonschema import ValidationError, validate
 
-from python.dtcs import build, find_problems, format_document
+from python.dtcs import build, find_problems, format_document, match_the_same_car, schema_problems
 
 ROOT = Path(__file__).parent.parent
 ENTRY = {'code': 'P0420', 'title': 'Catalyst working below its limit, bank 1', 'status': 'confirmed'}
@@ -93,6 +93,36 @@ def test_finds_misfiled_repeated_and_ungrouped_codes(tmp_path):
     assert problems == [
         'P1.json: P0420 belongs in P0.json',
         'P1.json: P0420 belongs in P0.json',
-        'P1.json: P0420 is listed more than once for the same cars',
         'P1.json: P1000 names group missing, which groups.json lacks',
+        f'P0420: "{ENTRY["title"]}" and "{ENTRY["title"]}" can both match the same car equally well',
     ]
+
+
+@pytest.mark.parametrize('first, second, overlaps', [
+    ({'years': {'from': 2007, 'to': 2012}}, {'years': {'from': 2010, 'to': 2014}}, True),
+    ({'years': {'from': 2007, 'to': 2012}}, {'years': {'from': 2013}}, False),
+    ({'years': {'to': 2012}}, {'years': {'years': [2012]}}, True),
+    ({'models': ['370Z', 'Juke']}, {'models': ['Juke']}, True),
+    ({'models': ['370Z']}, {'models': ['Juke']}, False),
+    ({'models': ['370Z']}, {'modules': ['engine']}, True),
+    ({'models': ['370Z'], 'failures': ['1A']}, {'models': ['370Z'], 'failures': ['1B']}, False),
+    ({'models': ['370Z'], 'years': {'from': 2010}}, {'models': ['370Z'], 'modules': ['engine']}, True),
+    ({'models': ['370Z'], 'years': {'from': 2010}}, {'models': ['370Z']}, False),
+    ({}, {'models': ['370Z']}, False),
+    ({}, {}, True),
+])
+def test_entries_that_match_the_same_car_equally_well(first, second, overlaps):
+    entries = [{**ENTRY, **({'appliesTo': limits} if limits else {})} for limits in (first, second)]
+    assert match_the_same_car(*entries) == overlaps
+    assert match_the_same_car(*reversed(entries)) == overlaps
+
+
+def test_different_codes_never_match_the_same_car():
+    assert not match_the_same_car(ENTRY, {**ENTRY, 'code': 'P0430'})
+
+
+def test_reports_what_the_schema_rejects(tmp_path):
+    write(tmp_path, 'P0.json', {'codes': [{**ENTRY, 'titel': 'Misspelled'}]})
+    write(tmp_path, 'groups.json', {'groups': [GROUP]})
+    assert len(schema_problems(tmp_path / 'P0.json')) == 1
+    assert schema_problems(tmp_path / 'groups.json') == []
