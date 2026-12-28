@@ -132,6 +132,7 @@ def repos(tmp_path):
     ('Chevrolet', {}, ['SAEJ2012']),
     ('GMC', {'parent': {'repo': 'Chevrolet'}}, ['Chevrolet', 'SAEJ2012']),
     ('GMC-Sierra-1500', {}, ['GMC', 'Chevrolet', 'SAEJ2012']),
+    ('Land-Rover', {}, ['SAEJ2012']),
     ('Land-Rover-Defender', {}, ['Land-Rover', 'SAEJ2012']),
     ('Nissan-370Z', {}, ['Nissan', 'SAEJ2012']),
 ])

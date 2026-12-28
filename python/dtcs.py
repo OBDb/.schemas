@@ -8,10 +8,10 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence
 from jsonschema import Draft7Validator
 
 try:
-    from python.can.repo_utils import extract_make_from_repo_name
+    from python.can.repo_utils import MAKES_WITH_HYPHENS, extract_make_from_repo_name
     from python.ecu_entries import filter_matches
 except ImportError:
-    from can.repo_utils import extract_make_from_repo_name
+    from can.repo_utils import MAKES_WITH_HYPHENS, extract_make_from_repo_name
     from ecu_entries import filter_matches
 
 CODES_FOLDER = 'dtcs'
@@ -83,6 +83,13 @@ class Ancestor(NamedTuple):
     document: Optional[Dict[str, Any]]
 
 
+def usual_parent(repo: str) -> str:
+    """A model's make, or SAEJ2012 for a make."""
+    if repo in MAKES_WITH_HYPHENS:
+        return ROOT_REPO
+    return extract_make_from_repo_name(repo) or ROOT_REPO
+
+
 def ancestors(repo: str, document: Dict[str, Any], repos: Path) -> List[Ancestor]:
     """Walk from a repository up to SAEJ2012, through the clones in a folder.
 
@@ -94,7 +101,7 @@ def ancestors(repo: str, document: Dict[str, Any], repos: Path) -> List[Ancestor
     visited = [repo]
     while visited[-1] != ROOT_REPO:
         named = (current or {}).get('parent', {}).get('repo')
-        parent = named or extract_make_from_repo_name(visited[-1]) or ROOT_REPO
+        parent = named or usual_parent(visited[-1])
         if parent in visited:
             raise ValueError(f'the parents form a loop: {" > ".join(visited + [parent])}')
         visited.append(parent)
