@@ -25,6 +25,7 @@ def write(folder, name, document):
     {},
     {'group': 'catalyst'},
     {'confirmedBy': 'primary'},
+    {'path': 'Emissions'},
     {'appliesTo': {'years': {'from': 2007, 'to': 2012}, 'models': ['370Z']}},
     {'appliesTo': {'modules': ['engine'], 'failures': ['1A']}},
 ])
@@ -37,6 +38,8 @@ def test_accepts_optional_fields(extra):
     {'appliesTo': {'model': ['370Z']}},
     {'appliesTo': {}},
     {'years': {'from': 2007}},
+    {'path': 'Exhaust.Catalyst'},
+    {'appliesTo': {'path': 'Emissions'}},
     {'code': 'P042'},
     {'code': 'P4420'},
     {'status': 'verified'},
@@ -66,6 +69,16 @@ def test_groups_and_make_reject_misspelled_fields():
 
 def test_module_types_match_the_signal_schema():
     assert schema('dtcs.json')['definitions']['ecuTypeEnum'] == schema('signals.json')['definitions']['ecuTypeEnum']
+
+
+@pytest.mark.parametrize('name', ['dtcs.json', 'dtc-groups.json'])
+def test_paths_match_the_signal_schema(name):
+    own, signal = (schema(file)['definitions']['pathPattern'] for file in (name, 'signals.json'))
+    assert own['pattern'] == signal['pattern']
+
+
+def test_accepts_a_path_on_a_group():
+    validate({'groups': [{**GROUP, 'path': 'Emissions'}]}, schema('dtc-groups.json'))
 
 
 def test_format_puts_one_sorted_entry_on_each_line():

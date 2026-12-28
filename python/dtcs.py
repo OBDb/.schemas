@@ -17,7 +17,7 @@ GROUPS_FILE = 'groups.json'
 MAKE_FILE = 'make.json'
 SCHEMAS_FOLDER = Path(__file__).parent.parent
 MODEL_YEARS = range(1900, 2101)
-FIELD_ORDER = ['id', 'code', 'title', 'group', 'status', 'confirmedBy', 'appliesTo', 'explanation']
+FIELD_ORDER = ['id', 'code', 'title', 'group', 'path', 'status', 'confirmedBy', 'appliesTo', 'explanation']
 
 
 def _entry_line(entry: Dict[str, Any]) -> str:

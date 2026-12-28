@@ -32,6 +32,11 @@
         "vehicleControl"
       ]
     },
+    "pathPattern": {
+      "description": "Same pattern as a signal's path",
+      "type": "string",
+      "pattern": "^(Airbags|Battery|Brakes|Climate|Clocks|Control|Cruise control|Details|Drivetrain|Doors|DTCs|Electrical|ECU|Emissions|Engine|Fluids|Fuel|GPS|Keys|Lights|Mirrors|Monitors|Movement|OBD|Orientation|Seats|Seatbelts|Stats|Suspension|Tires|Transmission|Trips|Windows|Windshield)(\\.|$)"
+    },
     "code": {
       "type": "object",
       "additionalProperties": false,
@@ -51,6 +56,10 @@
           "type": "string",
           "pattern": "^[a-z][a-zA-Z0-9]*$",
           "description": "The id of the group in groups.json that explains this code"
+        },
+        "path": {
+          "$ref": "#/definitions/pathPattern",
+          "description": "Path for organizing the code in a hierarchy. Defaults to the path of its group."
         },
         "status": {
           "description": "candidate until references or a repair confirm the meaning",
