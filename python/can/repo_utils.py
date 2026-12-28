@@ -2,6 +2,8 @@ from pathlib import Path
 import os
 import inspect
 
+MAKES_WITH_HYPHENS = ["Mercedes-Benz", "Alfa-Romeo", "Aston-Martin", "Land-Rover", "Rolls-Royce"]
+
 def extract_make_from_repo_name(repo_name=None):
     """
     Extract the make name from a repository name.
@@ -30,9 +32,7 @@ def extract_make_from_repo_name(repo_name=None):
         repo_name = current_dir.name
 
     # Handle special cases for makes with hyphens in their names
-    special_makes_with_hyphens = ["Mercedes-Benz", "Alfa-Romeo", "Aston-Martin", "Land-Rover", "Rolls-Royce"]
-
-    for make in special_makes_with_hyphens:
+    for make in MAKES_WITH_HYPHENS:
         if repo_name.startswith(make + "-"):
             return make
 

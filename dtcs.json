@@ -55,7 +55,7 @@
         "group": {
           "type": "string",
           "pattern": "^[a-z][a-zA-Z0-9]*$",
-          "description": "The id of the group that explains this code"
+          "description": "The id of the group that explains this code, in this file or one above it"
         },
         "path": {
           "$ref": "#/definitions/pathPattern",
@@ -189,16 +189,16 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "leadMake": {
+    "parent": {
       "type": "object",
-      "description": "Another make whose meanings this make also uses",
+      "description": "The repository above this one, when it is not the usual one. A model's is its make, and a make's is SAEJ2012.",
       "additionalProperties": false,
       "properties": {
         "repo": {
           "type": "string",
           "minLength": 1,
           "pattern": "^\\S(.*\\S)?$",
-          "description": "The make repository whose meanings this make also uses, such as Chevrolet"
+          "description": "The name of the repository, such as Chevrolet"
         }
       },
       "required": [
