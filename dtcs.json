@@ -55,7 +55,7 @@
         "group": {
           "type": "string",
           "pattern": "^[a-z][a-zA-Z0-9]*$",
-          "description": "The id of the group in groups.json that explains this code"
+          "description": "The id of the group that explains this code"
         },
         "path": {
           "$ref": "#/definitions/pathPattern",
@@ -144,11 +144,73 @@
         "title",
         "status"
       ]
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(.*\\S)?$",
+          "description": "What the related codes have in common"
+        },
+        "path": {
+          "$ref": "#/definitions/pathPattern",
+          "description": "Path for organizing the group's codes in a hierarchy"
+        },
+        "explanation": {
+          "type": "object",
+          "description": "The longer explanation shown for every code in the group",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S(.*\\S)?$"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "explanation"
+      ]
     }
   },
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "leadMake": {
+      "type": "object",
+      "description": "Another make whose meanings this make also uses",
+      "additionalProperties": false,
+      "properties": {
+        "repo": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(.*\\S)?$",
+          "description": "The make repository whose meanings this make also uses, such as Chevrolet"
+        }
+      },
+      "required": [
+        "repo"
+      ]
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/group"
+      }
+    },
     "codes": {
       "type": "array",
       "items": {

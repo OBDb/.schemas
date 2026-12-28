@@ -1,48 +1,44 @@
 #!/usr/bin/env python3
-"""Check, format or build a repository's dtcs folder."""
+"""Check or format a repository's trouble codes in dtcs/v1/default.json."""
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from python.dtcs import build, find_problems, format_document, schema_problems, source_files
+from python.dtcs import CODES_FILE, find_problems, format_document, other_files, schema_problems
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'format', 'build'])
-    parser.add_argument('folder', type=Path)
-    parser.add_argument('-o', '--output', type=Path, help='Where build writes its file')
+    parser.add_argument('action', choices=['check', 'format'])
+    parser.add_argument('folder', type=Path, help="The repository's dtcs folder")
     args = parser.parse_args()
 
-    if not args.folder.is_dir():
-        print(f'✗ {args.folder} is not a folder', file=sys.stderr)
+    path = args.folder / CODES_FILE
+    if not path.is_file():
+        print(f'✗ {path} is missing', file=sys.stderr)
+        return 1
+    content = path.read_text(encoding='utf-8')
+    try:
+        document = json.loads(content)
+    except json.JSONDecodeError as error:
+        print(f'✗ {path} is not valid JSON: {error}', file=sys.stderr)
         return 1
 
     if args.action == 'format':
-        for path in source_files(args.folder):
-            path.write_text(format_document(json.loads(path.read_text(encoding='utf-8'))), encoding='utf-8')
+        path.write_text(format_document(document), encoding='utf-8')
         return 0
 
     # The other checks read fields the schema requires, so they wait for it to pass.
-    problems = [problem for path in source_files(args.folder) for problem in schema_problems(path)]
+    problems = schema_problems(document)
     if not problems:
-        problems = find_problems(args.folder)
-    if args.action == 'check':
-        for path in source_files(args.folder):
-            content = path.read_text(encoding='utf-8')
-            if content != format_document(json.loads(content)):
-                problems.append(f'{path.name}: needs reformatting')
+        problems = find_problems(document)
+        if content != format_document(document):
+            problems.append('needs reformatting')
+    problems += other_files(args.folder)
     for problem in problems:
         print(f'✗ {problem}', file=sys.stderr)
-    if problems:
-        return 1
-
-    if args.action == 'build':
-        output = args.output or args.folder / 'built' / 'v1.json'
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(build(args.folder), encoding='utf-8')
-    return 0
+    return 1 if problems else 0
 
 
 if __name__ == '__main__':
