@@ -19,7 +19,7 @@ CODES_FILE = Path('v1') / 'default.json'
 SCHEMA_FILE = Path(__file__).parent.parent / 'dtcs.json'
 ROOT_REPO = 'SAEJ2012'
 MODEL_YEARS = range(1900, 2101)
-FIELD_ORDER = ['id', 'code', 'title', 'group', 'path', 'status', 'confirmedBy', 'appliesTo', 'explanation']
+FIELD_ORDER = ['id', 'code', 'name', 'group', 'path', 'status', 'filter', 'description']
 
 
 def _entry_line(entry: Dict[str, Any]) -> str:
@@ -29,11 +29,11 @@ def _entry_line(entry: Dict[str, Any]) -> str:
 
 
 def _sort_key(entry: Dict[str, Any]) -> tuple:
-    # An entry for every car comes before the ones limited to some cars.
+    # An entry for every car comes before the ones for some model years.
     return (
         entry.get('code') or entry.get('id', ''),
-        'appliesTo' in entry,
-        json.dumps(entry.get('appliesTo', {}), sort_keys=True),
+        'filter' in entry,
+        json.dumps(entry.get('filter', {}), sort_keys=True),
     )
 
 
@@ -49,25 +49,16 @@ def format_document(document: Dict[str, Any]) -> str:
     return '{\n' + ',\n'.join(parts) + '\n}\n' if parts else '{}\n'
 
 
-def _limits_overlap(kind: str, first: Any, second: Any) -> bool:
-    if kind == 'years':
-        return any(filter_matches(first, year) and filter_matches(second, year) for year in MODEL_YEARS)
-    if isinstance(first, list) and isinstance(second, list):
-        return any(value in second for value in first)
-    return True
+def match_the_same_year(first: Dict[str, Any], second: Dict[str, Any]) -> bool:
+    """Whether a model year fits both entries, and both have a filter or neither does.
 
-
-def match_the_same_car(first: Dict[str, Any], second: Dict[str, Any]) -> bool:
-    """Whether some car fits both entries and neither has more kinds of limit.
-
-    An app uses the entry with the most kinds of limit, so two entries with the
-    same number would leave it nothing to choose by.
+    An app prefers an entry with a filter, so only then would it have nothing to
+    choose by.
     """
-    first_limits, second_limits = first.get('appliesTo', {}), second.get('appliesTo', {})
-    if first['code'] != second['code'] or len(first_limits) != len(second_limits):
+    filters = first.get('filter'), second.get('filter')
+    if first['code'] != second['code'] or bool(filters[0]) != bool(filters[1]):
         return False
-    shared = first_limits.keys() & second_limits.keys()
-    return all(_limits_overlap(kind, first_limits[kind], second_limits[kind]) for kind in shared)
+    return any(filter_matches(filters[0], year) and filter_matches(filters[1], year) for year in MODEL_YEARS)
 
 
 def schema_problems(document: Dict[str, Any]) -> List[str]:
@@ -133,9 +124,9 @@ def find_problems(document: Dict[str, Any], above: Sequence[Dict[str, Any]] = ()
         if 'group' in entry and entry['group'] not in known_ids:
             problems.append(f'{entry["code"]} names group {entry["group"]}, which neither this file nor one above it has')
     for first, second in combinations(document['codes'], 2):
-        if match_the_same_car(first, second):
+        if match_the_same_year(first, second):
             problems.append(
-                f'{first["code"]}: "{first["title"]}" and "{second["title"]}" can both match the same car equally well'
+                f'{first["code"]}: "{first["name"]}" and "{second["name"]}" can both match the same model year'
             )
     return problems
 
