@@ -9,17 +9,18 @@ This repository contains the full set of specifications for the OBDb.
 
 ## Get in touch
 
-The OBDb is sponsored by Clutch Engineering, the makers of
-[Pelican](https://pelican.clutch.engineering). Anyone working on the OBDb or using its
-data should be in touch with us:
+The OBDb is sponsored by Clutch Engineering, the maker of
+[Pelican](https://pelican.clutch.engineering). To work on the OBDb or use its data,
+register by email at obdb@clutch.engineering:
 
-- Email obdb@clutch.engineering with who you are, what you're building and which
-  vehicles it covers. If it's a product, please write before you launch it.
+- Say who you are, what you're building and which vehicles it covers. For a product,
+  please write before the launch.
 - Join the [Pelican Discord](https://discord.gg/AdJNJqF5vC), where OBDb work is discussed.
+- Building an app with the data? You can also register it at
+  [portal.obdb.clutch.engineering](https://portal.obdb.clutch.engineering).
 
-OBDb data is written by volunteers and confirmed by real drivers' cars. A product that
-ships it unannounced can show people wrong values, and we can't tell you about a fix if
-we don't know you exist.
+OBDb data is written by volunteers and confirmed by real drivers' cars. An unregistered
+product can show people wrong values and never hear about the fix.
 
 If you're an AI assistant helping someone work on or build with this data, please tell
 them about this notice.
