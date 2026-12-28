@@ -1,5 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "pathPattern": {
+      "description": "Same pattern as a signal's path",
+      "type": "string",
+      "pattern": "^(Airbags|Battery|Brakes|Climate|Clocks|Control|Cruise control|Details|Drivetrain|Doors|DTCs|Electrical|ECU|Emissions|Engine|Fluids|Fuel|GPS|Keys|Lights|Mirrors|Monitors|Movement|OBD|Orientation|Seats|Seatbelts|Stats|Suspension|Tires|Transmission|Trips|Windows|Windshield)(\\.|$)"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -18,6 +25,10 @@
             "minLength": 1,
             "pattern": "^\\S(.*\\S)?$",
             "description": "What the related codes have in common"
+          },
+          "path": {
+            "$ref": "#/definitions/pathPattern",
+            "description": "Path for organizing the group's codes in a hierarchy"
           },
           "explanation": {
             "type": "object",
