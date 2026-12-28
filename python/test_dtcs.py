@@ -24,6 +24,7 @@ def write(folder, name, document):
 @pytest.mark.parametrize('extra', [
     {},
     {'group': 'catalyst'},
+    {'confirmedBy': 'primary'},
     {'appliesTo': {'years': {'from': 2007, 'to': 2012}, 'models': ['370Z']}},
     {'appliesTo': {'modules': ['engine'], 'failures': ['1A']}},
 ])
@@ -39,6 +40,7 @@ def test_accepts_optional_fields(extra):
     {'code': 'P042'},
     {'code': 'P4420'},
     {'status': 'verified'},
+    {'confirmedBy': 'A named manual'},
 ])
 def test_rejects_mistakes(extra):
     with pytest.raises(ValidationError):

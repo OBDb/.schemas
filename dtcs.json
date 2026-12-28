@@ -59,6 +59,14 @@
             "confirmed"
           ]
         },
+        "confirmedBy": {
+          "description": "The kind of reference behind a confirmed meaning. Never name the source itself.",
+          "enum": [
+            "primary",
+            "secondary",
+            "repair"
+          ]
+        },
         "appliesTo": {
           "type": "object",
           "description": "Limits on the cars this meaning is for. Every limit goes in here: an app skips an entry with a limit it doesn't know.",

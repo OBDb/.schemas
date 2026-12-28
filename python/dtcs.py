@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 BUILT_VERSION = 1
 GROUPS_FILE = 'groups.json'
 MAKE_FILE = 'make.json'
-FIELD_ORDER = ['id', 'code', 'title', 'group', 'status', 'appliesTo', 'explanation']
+FIELD_ORDER = ['id', 'code', 'title', 'group', 'status', 'confirmedBy', 'appliesTo', 'explanation']
 
 
 def _entry_line(entry: Dict[str, Any]) -> str:
