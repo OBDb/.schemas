@@ -11,7 +11,7 @@ from python.dtcs import (
 )
 
 ROOT = Path(__file__).parent.parent
-ENTRY = {'code': 'P0420', 'name': 'Catalyst working below its limit, bank 1', 'status': 'confirmed'}
+ENTRY = {'code': 'P0420', 'name': 'Catalyst working below its limit, bank 1'}
 GROUP = {'id': 'catalyst', 'name': 'Catalytic converter', 'description': 'Cleans the exhaust.'}
 
 
@@ -23,6 +23,7 @@ def schema(name):
     {},
     {'group': 'catalyst'},
     {'path': 'Emissions'},
+    {'dbg': True},
     {'filter': {'from': 2007, 'to': 2012}},
     {'filter': {'years': [2012]}},
 ])
@@ -37,7 +38,9 @@ def test_accepts_optional_fields(extra):
     {'path': 'Exhaust.Catalyst'},
     {'code': 'P042'},
     {'code': 'P4420'},
-    {'status': 'verified'},
+    {'dbg': False},
+    {'dbg': 'true'},
+    {'status': 'confirmed'},
     {'confirmedBy': 'primary'},
 ])
 def test_rejects_mistakes(extra):
@@ -45,8 +48,8 @@ def test_rejects_mistakes(extra):
         validate({'codes': [{**ENTRY, **extra}]}, schema('dtcs.json'))
 
 
-@pytest.mark.parametrize('field', ['code', 'name', 'status'])
-def test_requires_code_name_and_status(field):
+@pytest.mark.parametrize('field', ['code', 'name'])
+def test_requires_code_and_name(field):
     entry = {key: value for key, value in ENTRY.items() if key != field}
     with pytest.raises(ValidationError):
         validate({'codes': [entry]}, schema('dtcs.json'))

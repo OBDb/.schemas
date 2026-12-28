@@ -52,12 +52,12 @@
           "$ref": "#/definitions/pathPattern",
           "description": "Path for organizing the code in a hierarchy. Defaults to the path of its group."
         },
-        "status": {
-          "description": "candidate until references or a repair confirm the meaning",
+        "dbg": {
+          "type": "boolean",
           "enum": [
-            "candidate",
-            "confirmed"
-          ]
+            true
+          ],
+          "description": "Set while the meaning isn't confirmed. A confirmed code leaves it out."
         },
         "filter": {
           "$ref": "#/definitions/filterObject"
@@ -65,8 +65,7 @@
       },
       "required": [
         "code",
-        "name",
-        "status"
+        "name"
       ]
     },
     "group": {

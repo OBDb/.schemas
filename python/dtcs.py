@@ -19,7 +19,7 @@ CODES_FILE = Path('v1') / 'default.json'
 SCHEMA_FILE = Path(__file__).parent.parent / 'dtcs.json'
 ROOT_REPO = 'SAEJ2012'
 MODEL_YEARS = range(1900, 2101)
-FIELD_ORDER = ['id', 'code', 'name', 'group', 'path', 'status', 'filter', 'description']
+FIELD_ORDER = ['id', 'code', 'name', 'group', 'path', 'dbg', 'filter', 'description']
 
 
 def _entry_line(entry: Dict[str, Any]) -> str:
