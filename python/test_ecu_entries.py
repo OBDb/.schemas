@@ -52,6 +52,10 @@ def test_filter_matches_like_the_app():
     assert filter_matches({'to': 2012, 'from': 2018}, 2019)
     assert not filter_matches({'to': 2012, 'from': 2018}, 2015)
     assert filter_matches({'from': 2020}, 2020)
+    one_year = {'from': 2015, 'to': 2015}
+    assert [year for year in range(2013, 2018) if filter_matches(one_year, year)] == [2015]
+    one_year['years'] = [2012]
+    assert [year for year in range(2011, 2018) if filter_matches(one_year, year)] == [2012, 2015]
     assert filter_matches({'to': 2010, 'years': [2015]}, 2015)
     assert not filter_matches({'years': [2015]}, 2016)
 

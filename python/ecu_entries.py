@@ -10,7 +10,7 @@ OPTIONAL_FIELDS = ("eax", "rax", "filter")
 def filter_matches(filter_obj: Optional[Dict[str, Any]], year: int) -> bool:
     """Whether a filterObject admits a model year, as Pelican reads it.
 
-    from < to is a range, from > to is everything outside the gap between
+    from <= to is a range, from > to is everything outside the gap between
     them, and years adds single years. No filter, or one with no fields,
     admits every year.
     """
@@ -19,7 +19,7 @@ def filter_matches(filter_obj: Optional[Dict[str, Any]], year: int) -> bool:
     from_val = filter_obj.get("from")
     to_val = filter_obj.get("to")
     if from_val is not None and to_val is not None:
-        if from_val < to_val:
+        if from_val <= to_val:
             if from_val <= year <= to_val:
                 return True
         elif year >= from_val or year <= to_val:
